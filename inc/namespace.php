@@ -2104,9 +2104,11 @@ function handle_autosuggest_endpoint() {
 
 	// Validate data.
 	$query = json_decode( WP_REST_Server::get_raw_data(), true );
-	if ( ! $query ) {
+	if ( ! is_array( $query ) ) {
 		wp_send_json( [], 200 );
 	}
+
+	unset( $query['aggs'], $query['aggregations'], $query['suggest'] );
 
 	/**
 	 * Features instance.
@@ -2151,6 +2153,13 @@ function handle_autosuggest_endpoint() {
 	 */
 	$query = apply_filters( 'altis.search.autosuggest_query', $query );
 
+	$query['query'] = [
+		'bool' => [
+			'must' => [ empty( $query['query'] ) ? [ 'match_all' => (object) [] ] : $query['query'] ],
+			'filter' => [ $query['post_filter'] ],
+		],
+	];
+
 	/**
 	 * Elasticsearch client object.
 	 *
@@ -2166,6 +2175,9 @@ function handle_autosuggest_endpoint() {
 
 	$body = wp_remote_retrieve_body( $response );
 	$data = json_decode( $body, true );
+	if ( isset( $data['error'] ) ) {
+		wp_send_json( [], 200 );
+	}
 
 	// Return JSON response.
 	wp_send_json( $data, 200 );
