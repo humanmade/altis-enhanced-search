@@ -2127,7 +2127,7 @@ function handle_autosuggest_endpoint() {
 	// Force post filter value.
 	// This is necessary because the ES query is passed from the client side,
 	// and we want to ensure only published, searchable content is returned.
-	$query['post_filter'] = [
+	$forced_filter = [
 		'bool' => [
 			'must' => [
 				[
@@ -2143,6 +2143,7 @@ function handle_autosuggest_endpoint() {
 			],
 		],
 	];
+	$query['post_filter'] = $forced_filter;
 
 	/**
 	 * Filter the autosuggest query.
@@ -2156,7 +2157,7 @@ function handle_autosuggest_endpoint() {
 	$query['query'] = [
 		'bool' => [
 			'must' => [ empty( $query['query'] ) ? [ 'match_all' => (object) [] ] : $query['query'] ],
-			'filter' => [ $query['post_filter'] ],
+			'filter' => [ $query['post_filter'] ?? $forced_filter ],
 		],
 	];
 
