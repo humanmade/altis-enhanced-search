@@ -67,7 +67,9 @@ function bootstrap() {
 }
 
 /**
- * Check whether Elasticsearch is enabled and has a configured host.
+ * Check whether Enhanced Search is active.
+ *
+ * @return bool True if a host is set and the environment allows Elasticsearch.
  */
 function is_active() : bool {
 	if ( ! defined( 'ELASTICSEARCH_HOST' ) || ! ELASTICSEARCH_HOST ) {
