@@ -7,10 +7,9 @@
 
 namespace Integration;
 
+use function Altis\Enhanced_Search\log_remote_request_errors;
 use Codeception\TestCase\WPTestCase;
 use WP_Error;
-
-use function Altis\Enhanced_Search\log_remote_request_errors;
 
 /**
  * Test how the logger handles responses and transport errors.
@@ -35,7 +34,10 @@ class RemoteRequestErrorsTest extends WPTestCase {
 	 * @return array Response cases and their expected warnings.
 	 */
 	public function provideResponses() : array {
-		$empty_response = [ 'response' => [ 'code' => false ], 'body' => '' ];
+		$empty_response = [
+			'response' => [ 'code' => false ],
+			'body' => '',
+		];
 
 		return [
 			'non-blocking without a status' => [
@@ -50,12 +52,18 @@ class RemoteRequestErrorsTest extends WPTestCase {
 			],
 			'non-blocking with a failure status' => [
 				[ 'blocking' => false ],
-				[ 'response' => [ 'code' => 503 ], 'body' => 'Unavailable' ],
+				[
+					'response' => [ 'code' => 503 ],
+					'body' => 'Unavailable',
+				],
 				[ 'Error in ElasticPress request: delete Unavailable (503)' ],
 			],
 			'Elasticsearch item errors with a successful HTTP status' => [
 				[ 'blocking' => true ],
-				[ 'response' => [ 'code' => 200 ], 'body' => '{"errors":true}' ],
+				[
+					'response' => [ 'code' => 200 ],
+					'body' => '{"errors":true}',
+				],
 				[ 'Error in ElasticPress request: delete {"errors":true} (200)' ],
 			],
 		];
@@ -80,7 +88,7 @@ class RemoteRequestErrorsTest extends WPTestCase {
 	 * @param array $args Actual request arguments.
 	 * @return array Captured warning messages.
 	 */
-	private function captureWarnings( array|WP_Error $response, array $args ) : array {
+	private function captureWarnings( $response, array $args ) : array {
 		$warnings = [];
 		set_error_handler( static function ( $severity, $message ) use ( &$warnings ) {
 			$warnings[] = $message;
