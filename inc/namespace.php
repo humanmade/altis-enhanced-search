@@ -625,7 +625,18 @@ function protect_non_ep_indexes( string $url, int $failures, string $host, strin
  * @return array
  */
 function add_elasticsearch_healthcheck( array $checks ) : array {
+	// An unset host prevents load_elasticpress() from loading the plugin.
+	if ( ! defined( 'ELASTICSEARCH_HOST' ) || ! ELASTICSEARCH_HOST ) {
+		$checks['elasticsearch'] = new WP_Error( 'elasticsearch-not-configured', 'Elasticsearch is not configured.' );
+		return $checks;
+	}
+
 	$checks['elasticsearch'] = run_elasticsearch_healthcheck();
+	if ( ! class_exists( Indexables::class ) ) {
+		$checks['elasticpress-index'] = new WP_Error( 'elasticpress-not-loaded', 'ElasticPress is not loaded.' );
+		return $checks;
+	}
+
 	$checks['elasticpress-index'] = run_elasticpress_indexed_healthcheck();
 	$checks['elasticpress-synced'] = run_elasticpress_synced_healthcheck();
 
