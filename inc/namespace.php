@@ -640,6 +640,8 @@ function protect_non_ep_indexes( string $url, int $failures, string $host, strin
  */
 function add_elasticsearch_healthcheck( array $checks ) : array {
 	if ( ! is_active() ) {
+		// Bootstrap only registers this check when the environment allows Elasticsearch.
+		// A failed activation check here means the host is missing.
 		$checks['elasticsearch'] = new WP_Error( 'elasticsearch-not-configured', 'Elasticsearch is not configured.' );
 		return $checks;
 	}
