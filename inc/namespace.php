@@ -8,7 +8,6 @@
 namespace Altis\Enhanced_Search;
 
 use Altis;
-use Altis\{function get_config, function get_environment_type};
 use Aws\Credentials;
 use Aws\Credentials\CredentialProvider;
 use Aws\Signature\SignatureV4;
@@ -37,8 +36,10 @@ const SORTABLE_MAX_LENGTH = 10922;
  */
 function bootstrap() {
 
-	// An explicitly disabled environment does not register search healthchecks.
-	if ( ! is_elasticsearch_enabled() ) {
+	// Allow disabling ElasticPress for local-server and ci environments.
+	$environment = Altis\get_environment_type();
+	if ( isset( Altis\get_config()['environments'][ $environment ]['modules']['cloud']['elasticsearch'] ) &&
+		( Altis\get_config()['environments'][ $environment ]['modules']['cloud']['elasticsearch'] === false ) ) {
 		return;
 	}
 
@@ -68,16 +69,13 @@ function bootstrap() {
 /**
  * Check whether Elasticsearch is enabled and has a configured host.
  */
-function is_active(): bool {
-	return defined( 'ELASTICSEARCH_HOST' ) && ELASTICSEARCH_HOST && is_elasticsearch_enabled();
-}
+function is_active() : bool {
+	if ( ! defined( 'ELASTICSEARCH_HOST' ) || ! ELASTICSEARCH_HOST ) {
+		return false;
+	}
 
-/**
- * Check whether the current environment allows Elasticsearch.
- */
-function is_elasticsearch_enabled(): bool {
-	$environment = get_environment_type();
-	return ( get_config()['environments'][ $environment ]['modules']['cloud']['elasticsearch'] ?? true ) !== false;
+	$environment = Altis\get_environment_type();
+	return ( Altis\get_config()['environments'][ $environment ]['modules']['cloud']['elasticsearch'] ?? true ) !== false;
 }
 
 /**
