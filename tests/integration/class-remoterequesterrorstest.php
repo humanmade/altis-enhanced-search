@@ -7,7 +7,7 @@
 
 namespace Integration;
 
-use function Altis\Enhanced_Search\log_remote_request_errors;
+use Altis\Enhanced_Search;
 use Codeception\TestCase\WPTestCase;
 use WP_Error;
 
@@ -95,7 +95,7 @@ class RemoteRequestErrorsTest extends WPTestCase {
 			return true;
 		}, E_USER_WARNING );
 		try {
-			log_remote_request_errors( [
+			Enhanced_Search\log_remote_request_errors( [
 				'args' => $args,
 				'blocking' => true, // ElasticPress sets this even with non-blocking request arguments.
 				'request' => $response,
