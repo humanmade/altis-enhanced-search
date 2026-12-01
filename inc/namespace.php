@@ -399,7 +399,7 @@ function log_remote_request_errors( array $request, ?string $type = null ) {
 	$type = $type ?: 'unknown_request_type';
 
 	// WordPress returns an empty status for non-blocking requests.
-	$is_expected_non_blocking_response = false === ( $request['args']['blocking'] ?? true ) && empty( $response_code );
+	$is_expected_non_blocking_response = ( $request['args']['blocking'] ?? true ) === false && empty( $response_code );
 
 	// Backup check for errors, sometimes the response is ok but the query
 	// response JSON contains errors.
