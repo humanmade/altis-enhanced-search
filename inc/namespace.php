@@ -67,10 +67,24 @@ function bootstrap() {
 }
 
 /**
+ * Check whether Enhanced Search is active.
+ *
+ * @return bool True if a host is set and the environment allows Elasticsearch.
+ */
+function is_active() : bool {
+	if ( ! defined( 'ELASTICSEARCH_HOST' ) || ! ELASTICSEARCH_HOST ) {
+		return false;
+	}
+
+	$environment = Altis\get_environment_type();
+	return ( Altis\get_config()['environments'][ $environment ]['modules']['cloud']['elasticsearch'] ?? true ) !== false;
+}
+
+/**
  * Load and configure Elasticpress.
  */
 function load_elasticpress() {
-	if ( ! defined( 'ELASTICSEARCH_HOST' ) || ! ELASTICSEARCH_HOST ) {
+	if ( ! is_active() ) {
 		return;
 	}
 	if ( ! defined( 'EP_HOST' ) ) {
@@ -625,6 +639,13 @@ function protect_non_ep_indexes( string $url, int $failures, string $host, strin
  * @return array
  */
 function add_elasticsearch_healthcheck( array $checks ) : array {
+	if ( ! is_active() ) {
+		// Bootstrap only registers this check when the environment allows Elasticsearch.
+		// A failed activation check here means the host is missing.
+		$checks['elasticsearch'] = new WP_Error( 'elasticsearch-not-configured', 'Elasticsearch is not configured.' );
+		return $checks;
+	}
+
 	$checks['elasticsearch'] = run_elasticsearch_healthcheck();
 	$checks['elasticpress-index'] = run_elasticpress_indexed_healthcheck();
 	$checks['elasticpress-synced'] = run_elasticpress_synced_healthcheck();
