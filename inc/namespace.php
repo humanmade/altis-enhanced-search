@@ -8,6 +8,7 @@
 namespace Altis\Enhanced_Search;
 
 use Altis;
+use Altis\{function get_config, function get_environment_type};
 use Aws\Credentials;
 use Aws\Credentials\CredentialProvider;
 use Aws\Signature\SignatureV4;
@@ -36,10 +37,8 @@ const SORTABLE_MAX_LENGTH = 10922;
  */
 function bootstrap() {
 
-	// Allow disabling ElasticPress for local-server and ci environments.
-	$environment = Altis\get_environment_type();
-	if ( isset( Altis\get_config()['environments'][ $environment ]['modules']['cloud']['elasticsearch'] ) &&
-		( Altis\get_config()['environments'][ $environment ]['modules']['cloud']['elasticsearch'] === false ) ) {
+	// An explicitly disabled environment does not register search healthchecks.
+	if ( ! is_elasticsearch_enabled() ) {
 		return;
 	}
 
@@ -67,10 +66,25 @@ function bootstrap() {
 }
 
 /**
+ * Check whether Elasticsearch is enabled and has a configured host.
+ */
+function is_active(): bool {
+	return defined( 'ELASTICSEARCH_HOST' ) && ELASTICSEARCH_HOST && is_elasticsearch_enabled();
+}
+
+/**
+ * Check whether the current environment allows Elasticsearch.
+ */
+function is_elasticsearch_enabled(): bool {
+	$environment = get_environment_type();
+	return ( get_config()['environments'][ $environment ]['modules']['cloud']['elasticsearch'] ?? true ) !== false;
+}
+
+/**
  * Load and configure Elasticpress.
  */
 function load_elasticpress() {
-	if ( ! defined( 'ELASTICSEARCH_HOST' ) || ! ELASTICSEARCH_HOST ) {
+	if ( ! is_active() ) {
 		return;
 	}
 	if ( ! defined( 'EP_HOST' ) ) {
@@ -625,18 +639,12 @@ function protect_non_ep_indexes( string $url, int $failures, string $host, strin
  * @return array
  */
 function add_elasticsearch_healthcheck( array $checks ) : array {
-	// An unset host prevents load_elasticpress() from loading the plugin.
-	if ( ! defined( 'ELASTICSEARCH_HOST' ) || ! ELASTICSEARCH_HOST ) {
+	if ( ! is_active() ) {
 		$checks['elasticsearch'] = new WP_Error( 'elasticsearch-not-configured', 'Elasticsearch is not configured.' );
 		return $checks;
 	}
 
 	$checks['elasticsearch'] = run_elasticsearch_healthcheck();
-	if ( ! class_exists( Indexables::class ) ) {
-		$checks['elasticpress-index'] = new WP_Error( 'elasticpress-not-loaded', 'ElasticPress is not loaded.' );
-		return $checks;
-	}
-
 	$checks['elasticpress-index'] = run_elasticpress_indexed_healthcheck();
 	$checks['elasticpress-synced'] = run_elasticpress_synced_healthcheck();
 
