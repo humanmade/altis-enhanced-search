@@ -225,9 +225,16 @@ class ElasticSearchCest {
 		$I->waitForElement( '.pointers .pointer-type' );
 		$I->waitForElementClickable( '#publish' );
 		$I->click( '#publish' );
-		$I->wait( 3 );
+		$I->waitForElement( '#message', 30 );
 
-		$I->amOnPage( '/?s=cat' );
+		// The pointer reaches the index asynchronously, so retry the search for a while.
+		for ( $attempt = 0; $attempt < 10; $attempt++ ) {
+			$I->amOnPage( '/?s=cat' );
+			if ( in_array( $custom_result, $I->grabMultiple( '.entry-title' ), true ) ) {
+				break;
+			}
+			$I->wait( 2 );
+		}
 		$I->see( $custom_result, '.entry-title' );
 	}
 
