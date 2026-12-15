@@ -390,9 +390,13 @@ function sign_psr7_request( RequestInterface $request ) : RequestInterface {
  */
 function log_remote_request_errors( array $request, ?string $type = null ) {
 	$request_response_body = wp_remote_retrieve_body( $request['request'] );
-	$request_response_code = (int) wp_remote_retrieve_response_code( $request['request'] );
+	$response_code = wp_remote_retrieve_response_code( $request['request'] );
+	$request_response_code = (int) $response_code;
 	$is_valid_res = ( $request_response_code >= 200 && $request_response_code <= 299 );
 	$type = $type ?: 'unknown_request_type';
+
+	// WordPress returns an empty status for non-blocking requests.
+	$is_expected_non_blocking_response = ( $request['args']['blocking'] ?? true ) === false && empty( $response_code );
 
 	// Backup check for errors, sometimes the response is ok but the query
 	// response JSON contains errors.
@@ -401,7 +405,7 @@ function log_remote_request_errors( array $request, ?string $type = null ) {
 	if ( is_wp_error( $request['request'] ) ) {
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		trigger_error( sprintf( 'Error in ElasticPress request: %s %s (%s)', $type, $request['request']->get_error_message(), $request['request']->get_error_code() ), E_USER_WARNING );
-	} elseif ( ! $is_valid_res || $has_errors ) {
+	} elseif ( ( ! $is_valid_res && ! $is_expected_non_blocking_response ) || $has_errors ) {
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		trigger_error( sprintf( 'Error in ElasticPress request: %s %s (%s)', $type, $request_response_body, $request_response_code ), E_USER_WARNING );
 	}
