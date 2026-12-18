@@ -978,6 +978,20 @@ function elasticpress_analyzer_language() : string {
 }
 
 /**
+ * Split uploaded package contents into a list of trimmed, non-empty lines.
+ *
+ * Mirrors how Elasticsearch loads these lists from a file.
+ *
+ * @param string $contents Package file contents.
+ * @return string[]
+ */
+function split_package_lines( string $contents ) : array {
+	$lines = array_map( 'trim', preg_split( '/\r\n|\r|\n/', $contents ) );
+
+	return array_values( array_filter( $lines, fn ( $line ) => $line !== '' ) );
+}
+
+/**
  * Add multilingual analyzers to the ElasticPress index settings
  * and override the default analyzer.
  *
@@ -1105,7 +1119,7 @@ function elasticpress_mapping( array $mapping, ?string $index = null ) : array {
 					trigger_error( sprintf( 'Could not fetch %s package contents of "%s".', $type, $package_id ) );
 					continue;
 				}
-				$package_contents = preg_split( '[\r\n]', $package_contents );
+				$package_contents = split_package_lines( $package_contents );
 			} else {
 				$package_contents = null;
 			}
